@@ -461,95 +461,33 @@ def handle_view_logs(data):
     if not ensure_habits_exist(data):
         return
 
-    display_message("1. Day logs")
-    display_message("2. Habit logs")
-    display_message("q. Cancel")
+    choice = get_log_view_option()
+    if choice is False:
+        return
 
-    while True:
-        choice = input("\nSelect a option number, or 'q' to cancel: ").strip().lower()
+    if choice == "1":
+        display_logs_for_date(data)
 
-        if choice == "q":
-            display_message("View logs cancelled.")
+    elif choice == "2":
+        habit_name = get_habit_from_habit_menu(data, "Viewing cancelled.")
+        result = get_habit_logs(data, habit_name)
+
+        if not result:
+            display_message("No logs for this habit yet.")
             return
 
-        elif choice == "1":
-            while True:
-                try:
-                    date = input("\nEnter date (Press enter for today, or 'q' to cancel): ").strip()
+        display_message(f"\n{habit_name} Logs")
+        display_message("--------------------")
+        for log in result:
+            message = log["date"]
 
-                    if date.lower() == "q":
-                        display_message("View logs cancelled.")
-                        return
+            if log["note"]:
+                message += f" - {log['note']}"
 
-                    selected_date = validate_date(date)
-                    result = daily_stats(data, selected_date)
-                    completed = result["completed"]
-                    pending = result["pending"]
+            display_message(message)
 
-                    logs = []
+        return
 
-                    for log in data["logs"]:
-                        if log["date"] == date:
-                            logs.append({"habit": log["habit"], "note": log.get("note", "")})
-
-                    day_logs = sorted(logs, key=lambda log: log["habit"].lower())
-
-                    break
-
-                except ValueError as e:
-                    display_message(e)
-
-            formatted_date = format_display_date(selected_date)
-
-            display_message("\n==== VIEW LOGS ====")
-            display_message(f"\n📅 Date: {formatted_date}")
-
-            if result["total_habits"] == 0:
-                display_message(f"No habits were active on {formatted_date}.")
-                return
-
-            if completed:
-                display_message(f"\n✅ Logged habits ({len(completed)}):")
-
-                for index, log in enumerate(day_logs, start=1):
-                    message = f"{index}. {log['habit']}"
-
-                    if log["note"]:
-                        message += f" - {log['note']}"
-
-                    display_message(message)
-            else:
-                display_message(f"\nNo habits logged on {formatted_date}.")
-
-            if pending:
-                display_message(f"\n🚫 Unfinished habits ({len(pending)}):")
-                display_numbered_list(pending)
-            else:
-                display_message("\nAll active habits completed for this date.")
-
-            return
-
-        elif choice == "2":
-            habit_name = get_habit_from_habit_menu(data, "Viewing cancelled.")
-            result = get_habit_logs(data, habit_name)
-
-            if not result:
-                display_message("No logs for this habit yet.")
-                return
-
-            display_message(f"\n{habit_name} Logs")
-            display_message("--------------------")
-            for log in result:
-                message = log["date"]
-
-                if log["note"]:
-                    message += f" - {log['note']}"
-
-                display_message(message)
-
-            return
-        else:
-            display_message("Error: Invalid choice.")
 
 def handle_delete_log(data):
     if not ensure_habits_exist(data):
@@ -737,6 +675,83 @@ def main(data):
             handlers[selected_index](data)
         except ValueError as e:
             display_message(e)
+
+# ------------- new functions ----------------------
+def get_log_view_option() -> str | bool:
+    print("1. Day logs")
+    print("2. Habit logs")
+    print("q. Cancel")
+
+    while True:
+        choice = input("\nSelect a option number, or 'q' to cancel: ").strip().lower()
+
+        if choice not in {"1", "2", "q"}:
+            print("Invalid choice.")
+            continue
+
+        if choice == "q":
+            print("View logs cancelled.")
+            return False
+
+        return choice
+
+def display_logs_for_date(data):
+    while True:
+        try:
+            date = input("\nEnter date (Press enter for today, or 'q' to cancel): ").strip().lower()
+
+            if date == "q":
+                print("View logs cancelled.")
+                return
+
+            selected_date = validate_date(date)
+            result = daily_stats(data, selected_date)
+            completed = result["completed"]
+            pending = result["pending"]
+
+            logs = []
+
+            for log in data["logs"]:
+                if log["date"] == selected_date.isoformat():
+                    logs.append({"habit": log["habit"], "note": log.get("note", "")})
+
+            day_logs = sorted(logs, key=lambda log: log["habit"].lower())
+
+            break
+
+        except ValueError as e:
+            print(e)
+
+    formatted_date = format_display_date(selected_date)
+
+    print("\n==== VIEW LOGS ====")
+    print(f"\n📅 Date: {formatted_date}")
+
+    if result["total_habits"] == 0:
+        print(f"No habits were active on {formatted_date}.")
+        return
+
+    if completed:
+        print(f"\n✅ Logged habits ({len(completed)}):")
+
+        for index, log in enumerate(day_logs, start=1):
+            message = f"{index}. {log['habit']}"
+
+            if log["note"]:
+                message += f" - {log['note']}"
+
+            print(message)
+    else:
+        print(f"\nNo habits logged on {formatted_date}.")
+
+    if pending:
+        print(f"\n🚫 Unfinished habits ({len(pending)}):")
+        display_numbered_list(pending)
+    else:
+        print("\nAll active habits completed for this date.")
+
+    return
+# --------------------------------------------------
 
 if __name__ == "__main__":
     data = load_data()
