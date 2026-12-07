@@ -244,33 +244,16 @@ def display_weekly_progress_table(data, selected_date: date, active_habits: list
 
     for i in range(len(active_habits)): # runs n times where n is no. of active habits
         streak_info = habit_streaks.get(active_habits[i], {"current_streak": 0, "longest_streak": 0})
-        table_data[i].append(f"🔥 {streak_info['current_streak']}")
+        table_data[i].append(f"{streak_info['current_streak']}🔥")
 
     table_formats = [
-    "plain",
-    "simple",
-    "github",
-    "grid",
-    "simple_grid",
     "rounded_grid",
-    "heavy_grid",
     "mixed_grid",
     "double_grid",
     "fancy_grid",
-    "outline",
-    "simple_outline",
     "rounded_outline",
-    "heavy_outline",
-    "mixed_outline",
     "double_outline",
-    "fancy_outline",
-    "pipe",
-    "orgtbl",
-    "jira",
-    "presto",
     "pretty",
-    "psql",
-    "rst",
 ]
     table_format = random.choice(table_formats)
     print(f"Table Format: {table_format}")
